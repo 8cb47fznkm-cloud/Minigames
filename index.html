@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Oyun Merkezi • Ortak Oda & 4+ Oyuncu Lobi</title>
+  <style>
+    :root {
+      --bg: #0f1021;
+      --surface: #181a33;
+      --surface-2: #222547;
+      --text: #f5f7ff;
+      --muted: #a6add4;
+      --accent: #7c5cff;
+      --accent-2: #00d4b6;
+      --warn: #ffbe3b;
+      --danger: #ff4d6d;
+      --ok: #29d17d;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1d2042 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .pill.ok { color: var(--ok); border-color: rgba(41, 209, 125, 0.35); }
+    .pill.warn { color: var(--warn); border-color: rgba(255, 190, 59, 0.35); }
+    .pill.sync { color: var(--accent-2); border-color: rgba(0, 212, 182, 0.35); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .avatars {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .avatar-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+
+    .avatar-btn.active {
+      border-color: var(--accent-2);
+      background: rgba(0, 212, 182, 0.16);
+      transform: scale(1.06);
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.ok { background: var(--ok); color: #062012; }
+    .btn.warn { background: var(--warn); color: #241700; }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .players-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .player-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .player-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .game-card {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .game-card h3 {
+      margin: 0;
+      font-size: 0.98rem;
+    }
+
+    .game-card p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .stage {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    .target-box {
+      font-size: 1.4rem;
+      font-weight: 800;
+      text-align: center;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(124, 92, 255, 0.16);
+      border: 1px dashed rgba(124, 92, 255, 0.6);
+      margin: 12px 0;
+    }
+
+    video {
+      width: 100%;
+      max-height: 280px;
+      border-radius: 12px;
+      background: #000;
+      object-fit: cover;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .notice {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--warn);
+    }
+
+    .share-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      word-break: break-all;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card topbar">
+      <div class="brand">
+        <h1>🎮 Kahoot Tarzı Mini Oyun Lobisi</h1>
+        <p>Diğer cihazlarla aynı oda kodunu kullan, avatar seç, 4+ kişi "Hazırım" deyince başla!</p>
+      </div>
+      <div class="row">
+        <span id="statusPill" class="pill warn">En az 4 oyuncu ve herkes Hazırım olmalı</span>
+        <button id="demoBtn" class="btn secondary" type="button">+ Hızlı Oyuncu Ekle</button>
+        <button id="resetBtn" class="btn secondary" type="button">Odayı Sıfırla</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="topbar">
+        <div>
+          <h2 style="margin:0;">🔗 Ortak Oda Bağlantısı (Farklı Cihazlar İçin)</h2>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:0.86rem;">
+            Aynı linki veya aynı <strong>Oda Kodu</strong>nu diğer telefonlarda açarak aynı lobiye katılabilirsin.
+          </p>
+        </div>
+        <span id="syncPill" class="pill sync">Oda: ANAODA</span>
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <label for="roomCodeInput">Oda Kodu</label>
+          <div class="row">
+            <input id="roomCodeInput" type="text" maxlength="16" placeholder="Örn: ODA123" style="flex:1;min-width:140px;" />
+            <button id="joinRoomBtn" class="btn" type="button">Odaya Geç</button>
+            <button id="newRoomBtn" class="btn secondary" type="button">Yeni Kod</button>
+          </div>
+        </div>
+        <div>
+          <label>Davet Linki</label>
+          <div class="row">
+            <button id="copyInviteBtn" class="btn ok" type="button">Davet Linkini Kopyala</button>
+            <span id="copyFeedback" style="font-size:0.85rem;color:var(--ok);"></span>
+          </div>
+          <div id="inviteUrlBox" class="share-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="margin-top:0;">👤 Profilini Özelleştir</h2>
+        <label for="nickInput">Takma Ad (İstersen boş bırakabilirsin)</label>
+        <input id="nickInput" type="text" maxlength="20" placeholder="Örn: Yıldız, Kaptan, Misafir..." />
+
+        <label style="margin-top:12px;">Avatar Seç</label>
+        <div id="avatarPicker" class="avatars"></div>
+
+        <div class="row" style="margin-top:14px;">
+          <button id="saveProfileBtn" class="btn" type="button">Profili Kaydet</button>
+          <button id="readyToggleBtn" class="btn ok" type="button">Hazırım</button>
+        </div>
+        <div id="gateNotice" class="notice"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;">👥 Lobi Oyuncuları (<span id="playerCount">0</span>)</h2>
+        <div id="playersList" class="players-list"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="topbar">
+        <div>
+          <h2 style="margin:0;">🗳️ "Ne Oynayalım?" Oylaması & 26 Mini Oyun</h2>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:0.88rem;">
+            Oyunları oyla ya da en az 4 oyuncu ve herkes "Hazırım" durumundayken doğrudan başlat.
+          </p>
+        </div>
+        <div class="row">
+          <button id="startVotedBtn" class="btn warn" type="button" disabled>En Çok Oy Alanı Başlat</button>
+          <button id="backLobbyBtn" class="btn secondary" type="button" style="display:none;">Lobiye Dön</button>
+        </div>
+      </div>
+
+      <div id="gameStage" class="stage" style="display:none;"></div>
+      <div id="gamesGrid" class="games-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;">🏆 Ortak Skor Tablosu</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Oyuncu</th>
+            <th>Durum</th>
+            <th>Puan</th>
+          </tr>
+        </thead>
+        <tbody id="scoreboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const AVATARS = ["🦊", "🐼", "🐸", "🐯", "🦄", "🐙", "🤖", "👾", "🦁", "🐨", "🐲", "⚡"];
+    const GAMES = [
+      { id: "uno", title: "UNO Kart Düellosu", cat: "Klasik", desc: "Renk ve sayı eşleştirerek kartlarını bitir." },
+      { id: "vampir", title: "Vampir Köylü", cat: "Sosyal", desc: "Gece/gündüz rolleriyle suçluyu bul." },
+      { id: "casus", title: "Casus Kim?", cat: "Sosyal", desc: "Gizli mekanı bilmeyen casusu yakala." },
+      { id: "isim-sehir", title: "İsim - Şehir", cat: "Kelime", desc: "Harfe göre hızlı kelime üret." },
+      { id: "refleks-renk", title: "Renk Refleksi", cat: "Refleks", desc: "Hedef renge basıp puan topla." },
+      { id: "ar-nesne", title: "AR Nesne Avı", cat: "Kamera/AR", desc: "Kameranı aç ve çevrendeki nesneyi bul." },
+      { id: "ar-gulumse", title: "AR Gülümseme", cat: "Kamera/AR", desc: "Kamerada poz ver ve görev puanını al." },
+      { id: "hizli-sayi", title: "Hızlı Sayı Yakala", cat: "Refleks", desc: "Sıradaki sayıyı en hızlı tıkla." },
+      { id: "kelime-zinciri", title: "Kelime Zinciri", cat: "Kelime", desc: "Son harften yeni kelime başlat." },
+      { id: "bilmece-kapis", title: "Bilmece Kapısı", cat: "Kelime", desc: "Kısa bilmeceleri çöz." },
+      { id: "emoji-coz", title: "Emoji Şifresi", cat: "Kelime", desc: "Emojilerden ifadeyi tahmin et." },
+      { id: "hafiza-kart", title: "Hafıza Kartları", cat: "Refleks", desc: "Eşleşen kartları hatırlayıp aç." },
+      { id: "bomba-pas", title: "Sıcak Bomba", cat: "Sosyal", desc: "Süre dolmadan sırayı devret." },
+      { id: "dogru-mu", title: "Doğru mu Yanlış mı?", cat: "Klasik", desc: "İddiaların doğruluğunu oyla." },
+      { id: "tahmin-et", title: "Sayı Tahmini", cat: "Klasik", desc: "Hedef aralığa en yakın tahmini yap." },
+      { id: "atasozu-tamamla", title: "Atasözü Tamamla", cat: "Kelime", desc: "Eksik ifadeyi doğru seç." },
+      { id: "tepki-suresi", title: "Yeşil Işık Tepkisi", cat: "Refleks", desc: "Yeşil yanınca anında dokun." },
+      { id: "ses-sessiz", title: "Sessiz Sinema", cat: "Sosyal", desc: "Konuşmadan anlat, tahmin et." },
+      { id: "ar-renk-bul", title: "AR Renk Tarama", cat: "Kamera/AR", desc: "Kamerada hedef rengi göster." },
+      { id: "ar-isik-av", title: "AR Işık Avı", cat: "Kamera/AR", desc: "Kamerayı aydınlık alana tut." },
+      { id: "ters-kelime", title: "Ters Kelime", cat: "Kelime", desc: "Kelimenin tersten halini bul." },
+      { id: "kagit-tas-makas", title: "Taş Kağıt Makas", cat: "Klasik", desc: "Hamleni seç ve turu kazan." },
+      { id: "hizli-toplama", title: "Hızlı Matematik", cat: "Refleks", desc: "Kısa işlemleri hızla çöz." },
+      { id: "kim-daha-cok", title: "Kim Daha Çok?", cat: "Sosyal", desc: "Arkadaş grubuna özel oylama." },
+      { id: "gizli-kelime", title: "Yasak Kelime", cat: "Kelime", desc: "Yasaklı kelimeleri kullanmadan anlat." },
+      { id: "final-yarisi", title: "Final Refleks Yarışı", cat: "Refleks", desc: "Son turda puanını katla." }
+    ];
+
+    const DEVICE_KEY = "kahoot_mini_hub_device_v3";
+    const ROOM_HASH_PREFIX = "#room=";
+
+    function uid() {
+      return "p_" + Math.random().toString(36).slice(2, 9);
+    }
+
+    function randomRoomCode() {
+      return Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(2, 8) || "LOBI01";
+    }
+
+    function getDeviceId() {
+      let id = localStorage.getItem(DEVICE_KEY);
+      if (!id) {
+        id = "dev_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    }
+
+    function getRoomCodeFromUrl() {
+      const h = window.location.hash || "";
+      if (h.startsWith(ROOM_HASH_PREFIX)) {
+        const rawPart = h.slice(ROOM_HASH_PREFIX.length).split("&")[0];
+        const clean = rawPart.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+        if (clean) return clean;
+      }
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      return q || "ANAODA";
+    }
+
+    let currentRoom = getRoomCodeFromUrl();
+    const myDeviceId = getDeviceId();
+
+    function storageKeyForRoom(room) {
+      return "kahoot_mini_hub_room_" + room;
+    }
+
+    function defaultState() {
+      const myId = uid();
+      return {
+        room: currentRoom,
+        players: [
+          { id: myId, deviceId: myDeviceId, name: "Misafir #1", avatar: AVATARS[0], ready: false, score: 0 }
+        ],
+        votes: {},
+        activeGame: null,
+        roundData: {},
+        updatedAt: Date.now()
+      };
+    }
+
+    function encodeStateToHash(st) {
+      try {
+        const compact = {
+          r: currentRoom,
+          p: st.players.map(x => [x.id, x.deviceId, x.name, x.avatar, x.ready ? 1 : 0, x.score || 0]),
+          v: st.votes || {},
+          g: st.activeGame || null,
+          t: st.updatedAt || Date.now()
+        };
+        const json = JSON.stringify(compact);
+        const bytes = new TextEncoder().encode(json);
+        let bin = "";
+        bytes.forEach(b => { bin += String.fromCharCode(b); });
+        const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        if (b64.length < 18000) {
+          const nextHash = `#room=${currentRoom}&s=${b64}`;
+          if (window.location.hash !== nextHash) {
+            history.replaceState(null, "", nextHash);
+          }
+        }
+      } catch {}
+    }
+
+    function decodeStateFromHash() {
+      try {
+        const h = window.location.hash || "";
+        const match = h.match(/&s=([A-Za-z0-9\-_]+)/);
+        if (!match) return null;
+        let b64 = match[1].replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const json = new TextDecoder().decode(bytes);
+        const compact = JSON.parse(json);
+        if (!Array.isArray(compact.p)) return null;
+        return {
+          room: currentRoom,
+          players: compact.p.map(row => ({
+            id: row[0],
+            deviceId: row[1],
+            name: row[2],
+            avatar: row[3],
+            ready: Boolean(row[4]),
+            score: Number(row[5] || 0)
+          })),
+          votes: compact.v || {},
+          activeGame: compact.g || null,
+          roundData: {},
+          updatedAt: Number(compact.t || Date.now())
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function loadRoomState(room) {
+      const hashState = decodeStateFromHash();
+      let localState = null;
+      try {
+        const raw = localStorage.getItem(storageKeyForRoom(room));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.players)) localState = parsed;
+        }
+      } catch {}
+
+      if (hashState && localState) {
+        return (hashState.updatedAt || 0) >= (localState.updatedAt || 0) ? hashState : localState;
+      }
+      return hashState || localState || defaultState();
+    }
+
+    let state = loadRoomState(currentRoom);
+    let channel = null;
+
+    function setupChannel(room) {
+      if (channel) {
+        try { channel.close(); } catch {}
+      }
+      channel = ("BroadcastChannel" in window) ? new BroadcastChannel("kahoot_room_" + room) : null;
+      if (channel) {
+        channel.onmessage = (ev) => {
+          if (ev.data && ev.data.type === "STATE_SYNC" && ev.data.state) {
+            if ((ev.data.state.updatedAt || 0) >= (state.updatedAt || 0)) {
+              state = ev.data.state;
+              ensureMyPlayer();
+              localStorage.setItem(storageKeyForRoom(currentRoom), JSON.stringify(state));
+              renderAll(false);
+            }
+          }
+        };
+      }
+    }
+
+    setupChannel(currentRoom);
+
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === storageKeyForRoom(currentRoom) && ev.newValue) {
+        try {
+          const incoming = JSON.parse(ev.newValue);
+          if ((incoming.updatedAt || 0) >= (state.updatedAt || 0)) {
+            state = incoming;
+            ensureMyPlayer();
+            renderAll(false);
+          }
+        } catch {}
+      }
+    });
+
+    window.addEventListener("hashchange", () => {
+      const nextRoom = getRoomCodeFromUrl();
+      if (nextRoom !== currentRoom) {
+        switchToRoom(nextRoom, false);
+      } else {
+        const fromHash = decodeStateFromHash();
+        if (fromHash && (fromHash.updatedAt || 0) > (state.updatedAt || 0)) {
+          state = fromHash;
+          ensureMyPlayer();
+          localStorage.setItem(storageKeyForRoom(currentRoom), JSON.stringify(state));
+          renderAll(false);
+        }
+      }
+    });
+
+    function ensureMyPlayer() {
+      let me = state.players.find(p => p.deviceId === myDeviceId);
+      if (!me) {
+        const idx = state.players.length + 1;
+        me = {
+          id: uid(),
+          deviceId: myDeviceId,
+          name: `Misafir #${idx}`,
+          avatar: AVATARS[(idx - 1) % AVATARS.length],
+          ready: false,
+          score: 0
+        };
+        state.players.push(me);
+      }
+      return me;
+    }
+
+    function getInviteLink() {
+      const base = window.location.href.split("#")[0].split("?")[0];
+      return `${base}#room=${currentRoom}`;
+    }
+
+    function saveState(broadcast = true, updateHash = true) {
+      state.room = currentRoom;
+      state.updatedAt = Date.now();
+      localStorage.setItem(storageKeyForRoom(currentRoom), JSON.stringify(state));
+      if (updateHash) {
+        encodeStateToHash(state);
+      }
+      if (broadcast && channel) {
+        channel.postMessage({ type: "STATE_SYNC", state });
+      }
+      renderAll();
+    }
+
+    function switchToRoom(newRoom, resetIfEmpty = true) {
+      const clean = (newRoom || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "ANAODA";
+      stopCamera();
+      currentRoom = clean;
+      setupChannel(currentRoom);
+      state = loadRoomState(currentRoom);
+      ensureMyPlayer();
+      if (resetIfEmpty && !state.updatedAt) {
+        state.updatedAt = Date.now();
+      }
+      history.replaceState(null, "", `#room=${currentRoom}`);
+      saveState(true, true);
+    }
+
+    function canStart() {
+      return state.players.length >= 4 && state.players.every(p => Boolean(p.ready));
+    }
+
+    function getGateMessage() {
+      if (state.players.length < 4) {
+        return `Başlamak için en az 4 oyuncu gerekli (Şu an ${state.players.length}/4 oyuncu).`;
+      }
+      const notReady = state.players.filter(p => !p.ready).map(p => p.name);
+      if (notReady.length > 0) {
+        return `Herkes "Hazırım" demeli! Henüz hazır olmayanlar: ${notReady.join(", ")}`;
+      }
+      return "Tüm koşullar sağlandı! Oyun başlatılabilir.";
+    }
+
+    let activeStream = null;
+    function stopCamera() {
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+    }
+
+    function addScore(playerId, pts) {
+      const p = state.players.find(x => x.id === playerId);
+      if (p) {
+        p.score = (p.score || 0) + pts;
+        saveState();
+      }
+    }
+
+    function startGame(gameId) {
+      if (!canStart()) {
+        alert(getGateMessage());
+        return;
+      }
+      stopCamera();
+      const game = GAMES.find(g => g.id === gameId);
+      if (!game) return;
+      state.activeGame = game.id;
+      state.roundData = {
+        letter: "K",
+        targetColor: "Kırmızı",
+        secretNumber: Math.floor(Math.random() * 50) + 1,
+        unoColor: "Kırmızı",
+        unoNumber: 5,
+        unoCards: [
+          { color: "Kırmızı", num: 5 },
+          { color: "Mavi", num: 5 },
+          { color: "Sarı", num: 8 },
+          { color: "Yeşil", num: 2 }
+        ]
+      };
+      saveState();
+    }
+
+    function renderAvatarPicker(me) {
+      const container = document.getElementById("avatarPicker");
+      container.innerHTML = "";
+      AVATARS.forEach(av => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "avatar-btn" + (me.avatar === av ? " active" : "");
+        btn.textContent = av;
+        btn.onclick = () => {
+          me.avatar = av;
+          me.ready = false;
+          saveState();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderPlayers(me) {
+      document.getElementById("playerCount").textContent = state.players.length;
+      const list = document.getElementById("playersList");
+      list.innerHTML = "";
+
+      state.players.forEach(p => {
+        const item = document.createElement("div");
+        item.className = "player-item";
+
+        const left = document.createElement("div");
+        left.className = "player-left";
+        const tag = p.id === me.id ? " (Sen)" : "";
+        left.innerHTML = `<span style="font-size:1.35rem;">${p.avatar}</span><div><strong>${p.name}${tag}</strong></div>`;
+
+        const right = document.createElement("div");
+        right.className = "row";
+
+        const badge = document.createElement("span");
+        badge.className = "pill " + (p.ready ? "ok" : "warn");
+        badge.textContent = p.ready ? "Hazırım ✓" : "Hazır Değil";
+        right.appendChild(badge);
+
+        if (p.id !== me.id) {
+          const toggleBotReady = document.createElement("button");
+          toggleBotReady.type = "button";
+          toggleBotReady.className = "btn secondary";
+          toggleBotReady.style.padding = "6px 10px";
+          toggleBotReady.style.fontSize = "0.8rem";
+          toggleBotReady.textContent = p.ready ? "Hazırı Kapat" : "Hazır Yap";
+          toggleBotReady.onclick = () => {
+            p.ready = !p.ready;
+            saveState();
+          };
+          right.appendChild(toggleBotReady);
+        }
+
+        item.appendChild(left);
+        item.appendChild(right);
+        list.appendChild(item);
+      });
+    }
+
+    function renderGames(me) {
+      const grid = document.getElementById("gamesGrid");
+      grid.innerHTML = "";
+      const readyToPlay = canStart();
+
+      GAMES.forEach(g => {
+        const votesForGame = Object.values(state.votes).filter(v => v === g.id).length;
+        const iVoted = state.votes[me.id] === g.id;
+
+        const card = document.createElement("div");
+        card.className = "game-card";
+        card.innerHTML = `
+          <div>
+            <span class="pill" style="font-size:0.75rem;margin-bottom:6px;">${g.cat}</span>
+            <h3>${g.title}</h3>
+            <p>${g.desc}</p>
+          </div>
+        `;
+
+        const actions = document.createElement("div");
+        actions.className = "row";
+
+        const voteBtn = document.createElement("button");
+        voteBtn.type = "button";
+        voteBtn.className = "btn secondary";
+        voteBtn.style.padding = "7px 10px";
+        voteBtn.style.fontSize = "0.82rem";
+        voteBtn.textContent = `${iVoted ? "✓ " : ""}Oy (${votesForGame})`;
+        voteBtn.onclick = () => {
+          if (state.votes[me.id] === g.id) {
+            delete state.votes[me.id];
+          } else {
+            state.votes[me.id] = g.id;
+          }
+          saveState();
+        };
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "btn";
+        playBtn.style.padding = "7px 10px";
+        playBtn.style.fontSize = "0.82rem";
+        playBtn.textContent = "Başlat";
+        playBtn.disabled = !readyToPlay;
+        playBtn.onclick = () => startGame(g.id);
+
+        actions.appendChild(voteBtn);
+        actions.appendChild(playBtn);
+        card.appendChild(actions);
+        grid.appendChild(card);
+      });
+
+      const counts = {};
+      Object.values(state.votes).forEach(gid => {
+        counts[gid] = (counts[gid] || 0) + 1;
+      });
+      const topGameId = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || GAMES[0].id;
+      const startVotedBtn = document.getElementById("startVotedBtn");
+      startVotedBtn.disabled = !readyToPlay;
+      startVotedBtn.onclick = () => startGame(topGameId);
+    }
+
+    function renderStage(me) {
+      const stage = document.getElementById("gameStage");
+      const backBtn = document.getElementById("backLobbyBtn");
+
+      if (!state.activeGame) {
+        stage.style.display = "none";
+        backBtn.style.display = "none";
+        stopCamera();
+        return;
+      }
+
+      const game = GAMES.find(g => g.id === state.activeGame);
+      if (!game) return;
+
+      stage.style.display = "block";
+      backBtn.style.display = "inline-flex";
+
+      stage.innerHTML = `
+        <div class="topbar">
+          <div>
+            <span class="pill ok">Aktif Oyun: ${game.cat}</span>
+            <h3 style="margin:6px 0 0;">${game.title}</h3>
+          </div>
+          <span class="pill">Oyuncu: ${me.avatar} ${me.name}</span>
+        </div>
+        <p style="color:var(--muted);margin-top:6px;">${game.desc}</p>
+        <div id="gameBody"></div>
+      `;
+
+      const body = document.getElementById("gameBody");
+
+      if (game.cat === "Kamera/AR") {
+        body.innerHTML = `
+          <div class="target-box">Görev: Kameranı aç ve "${state.roundData.targetColor || "Canlı"}" hedefini tamamla!</div>
+          <div class="row">
+            <button id="openCamBtn" class="btn" type="button">Kamerayı Aç</button>
+            <button id="completeArBtn" class="btn ok" type="button">Görevi Tamamladım (+25 Puan)</button>
+          </div>
+          <div style="margin-top:12px;"><video id="arVideo" autoplay playsinline muted></video></div>
+        `;
+        document.getElementById("openCamBtn").onclick = async () => {
+          try {
+            stopCamera();
+            activeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+            document.getElementById("arVideo").srcObject = activeStream;
+          } catch {
+            alert("Kamera açılamadı. Tarayıcı kamera iznini veya HTTPS bağlantısını kontrol et.");
+          }
+        };
+        document.getElementById("completeArBtn").onclick = () => {
+          addScore(me.id, 25);
+          alert("AR görevi tamamlandı! +25 puan eklendi.");
+        };
+      } else if (game.id === "uno") {
+        const top = `${state.roundData.unoColor || "Kırmızı"} ${state.roundData.unoNumber || 5}`;
+        const cards = state.roundData.unoCards || [
+          { color: "Kırmızı", num: 5 },
+          { color: "Mavi", num: 5 },
+          { color: "Sarı", num: 8 },
+          { color: "Yeşil", num: 2 }
+        ];
+        body.innerHTML = `<div class="target-box">Ortadaki Kart: ${top}</div><div id="unoHand" class="row"></div>`;
+        const hand = document.getElementById("unoHand");
+        cards.forEach((c, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn secondary";
+          btn.textContent = `${c.color} ${c.num}`;
+          btn.onclick = () => {
+            const curColor = state.roundData.unoColor || "Kırmızı";
+            const curNum = state.roundData.unoNumber || 5;
+            if (c.color === curColor || c.num === curNum) {
+              state.roundData.unoColor = c.color;
+              state.roundData.unoNumber = c.num;
+              cards.splice(idx, 1);
+              state.roundData.unoCards = cards;
+              addScore(me.id, 20);
+              if (cards.length === 0) {
+                addScore(me.id, 50);
+                state.roundData.unoCards = [
+                  { color: "Kırmızı", num: c.num },
+                  { color: "Mavi", num: 3 },
+                  { color: "Sarı", num: 7 }
+                ];
+              }
+              saveState();
+            } else {
+              alert("Bu kart ortadaki kartla eşleşmiyor!");
+            }
+          };
+          hand.appendChild(btn);
+        });
+      } else {
+        body.innerHTML = `
+          <div class="target-box">Tur Puanı Kazanmak İçin Hamleni Yap!</div>
+          <div class="row">
+            <button id="fastWinBtn" class="btn ok" type="button">Hamleyi Tamamla (+20 Puan)</button>
+            <button id="bonusWinBtn" class="btn warn" type="button">Hızlı Bonus (+35 Puan)</button>
+          </div>
+        `;
+        document.getElementById("fastWinBtn").onclick = () => {
+          addScore(me.id, 20);
+        };
+        document.getElementById("bonusWinBtn").onclick = () => {
+          addScore(me.id, 35);
+        };
+      }
+    }
+
+    function renderScoreboard() {
+      const tbody = document.getElementById("scoreboardBody");
+      const sorted = [...state.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+      tbody.innerHTML = "";
+      sorted.forEach((p, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${p.avatar} ${p.name}</td>
+          <td>${p.ready ? "Hazır ✓" : "Bekliyor"}</td>
+          <td><strong>${p.score || 0}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAll(updateHash = true) {
+      const me = ensureMyPlayer();
+      const pill = document.getElementById("statusPill");
+      const gateNotice = document.getElementById("gateNotice");
+      const readyBtn = document.getElementById("readyToggleBtn");
+      const nickInput = document.getElementById("nickInput");
+      const roomInput = document.getElementById("roomCodeInput");
+      const syncPill = document.getElementById("syncPill");
+
+      if (document.activeElement !== roomInput) {
+        roomInput.value = currentRoom;
+      }
+      syncPill.textContent = `Oda: ${currentRoom}`;
+      document.getElementById("inviteUrlBox").textContent = getInviteLink();
+
+      if (document.activeElement !== nickInput) {
+        nickInput.value = me.name.startsWith("Misafir #") ? "" : me.name;
+      }
+
+      readyBtn.textContent = me.ready ? "Hazırım ✓ (İptal Et)" : "Hazırım";
+      readyBtn.className = "btn " + (me.ready ? "warn" : "ok");
+
+      const ok = canStart();
+      pill.className = "pill " + (ok ? "ok" : "warn");
+      pill.textContent = ok ? "Oyun Başlamaya Hazır (4+ Oyuncu & Herkes Hazır)" : getGateMessage();
+      gateNotice.textContent = getGateMessage();
+
+      renderAvatarPicker(me);
+      renderPlayers(me);
+      renderGames(me);
+      renderStage(me);
+      renderScoreboard();
+
+      if (updateHash) {
+        encodeStateToHash(state);
+      }
+    }
+
+    document.getElementById("joinRoomBtn").onclick = () => {
+      const val = document.getElementById("roomCodeInput").value;
+      switchToRoom(val, true);
+    };
+
+    document.getElementById("newRoomBtn").onclick = () => {
+      switchToRoom(randomRoomCode(), true);
+    };
+
+    document.getElementById("copyInviteBtn").onclick = async () => {
+      const link = getInviteLink();
+      const fb = document.getElementById("copyFeedback");
+      try {
+        await navigator.clipboard.writeText(link);
+        fb.textContent = "Link kopyalandı!";
+      } catch {
+        fb.textContent = "Link aşağıda hazır.";
+      }
+      setTimeout(() => { fb.textContent = ""; }, 2500);
+    };
+
+    document.getElementById("saveProfileBtn").onclick = () => {
+      const me = ensureMyPlayer();
+      const val = document.getElementById("nickInput").value.trim();
+      const idx = state.players.findIndex(p => p.id === me.id) + 1;
+      me.name = val || `Misafir #${idx}`;
+      me.ready = false;
+      saveState();
+    };
+
+    document.getElementById("readyToggleBtn").onclick = () => {
+      const me = ensureMyPlayer();
+      me.ready = !me.ready;
+      saveState();
+    };
+
+    document.getElementById("demoBtn").onclick = () => {
+      const n = state.players.length + 1;
+      state.players.push({
+        id: uid(),
+        deviceId: "bot_" + uid(),
+        name: `Oyuncu #${n}`,
+        avatar: AVATARS[(n - 1) % AVATARS.length],
+        ready: true,
+        score: 0
+      });
+      saveState();
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      stopCamera();
+      localStorage.removeItem(storageKeyForRoom(currentRoom));
+      state = defaultState();
+      saveState();
+    };
+
+    document.getElementById("backLobbyBtn").onclick = () => {
+      stopCamera();
+      state.activeGame = null;
+      saveState();
+    };
+
+    ensureMyPlayer();
+    saveState(true, true);
+  </script>
+</body>
+</html>
